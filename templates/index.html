@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mini Gacha</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<h1>✨ Gachapon Estadístico ✨</h1>
+
+<div class="box">
+
+    <h2 id="resultado">Resultado: -</h2>
+
+    <div class="stats">
+        <p>Probabilidad actual 5★: <span id="prob5">0</span>%</p>
+        <p>Pity 5★: <span id="pity5">0</span></p>
+        <p>Pity 4★: <span id="pity4">0</span></p>
+    </div>
+
+    <div class="botones">
+        <button onclick="tirar()">Tirar x1</button>
+        <button onclick="tirar10()">Tirar x10</button>
+    </div>
+
+</div>
+
+<h3>Total intentos: <span id="total">0</span></h3>
+
+<div id="modal5" class="modal">
+    <div class="modal-content">
+        <h2>🌟 LEGENDARIO 🌟</h2>
+        <p id="mensaje5"></p>
+        <button onclick="cerrarModal()">Cerrar</button>
+    </div>
+</div>
+
+<script>
+
+function mostrarResultado(data) {
+    document.getElementById("pity5").innerText = data.pity_5;
+    document.getElementById("pity4").innerText = data.pity_4;
+    document.getElementById("total").innerText = data.total_pulls;
+
+    if (data.prob_5 !== undefined) {
+        document.getElementById("prob5").innerText = data.prob_5;
+    }
+}
+
+function mostrarModal(tiros) {
+    const modal = document.getElementById("modal5");
+    const mensaje = document.getElementById("mensaje5");
+
+    mensaje.innerText = "Conseguiste 5★ en el tiro #" + tiros.join(", #");
+    modal.classList.add("mostrar");
+}
+
+function cerrarModal() {
+    document.getElementById("modal5").classList.remove("mostrar");
+}
+
+function tirar() {
+
+    fetch("/pull")
+        .then(res => res.json())
+        .then(data => {
+
+            const resultado = document.getElementById("resultado");
+            resultado.classList.remove("legendario");
+
+            resultado.innerText = "Resultado: ⭐" + data.resultado;
+
+            if (data.resultado == 5) {
+                resultado.classList.add("legendario");
+                mostrarModal([data.total_pulls]);
+            }
+
+            mostrarResultado(data);
+        });
+}
+
+function tirar10() {
+
+    const resultado = document.getElementById("resultado");
+    resultado.classList.remove("legendario");
+    resultado.innerText = "Calculando probabilidades...";
+
+    setTimeout(() => {
+
+        fetch("/pull10")
+            .then(res => res.json())
+            .then(data => {
+
+                let resultadosBonitos = data.results.map(r => {
+                    if (r === 5) return "⭐5";
+                    if (r === 4) return "⭐4";
+                    return "⭐3";
+                });
+
+                resultado.innerText = resultadosBonitos.join("  ");
+
+                let tirosConCinco = [];
+
+if (data.tiros_reales && data.tiros_reales.length > 0) {
+    resultado.classList.add("legendario");
+    setTimeout(() => {
+        mostrarModal(data.tiros_reales);
+    }, 300);
+}
+
+                if (tirosConCinco.length > 0) {
+                    resultado.classList.add("legendario");
+                    setTimeout(() => {
+                        mostrarModal(tirosConCinco);
+                    }, 300);
+                }
+
+                mostrarResultado(data);
+            });
+
+    }, 2000);
+}
+
+</script>
+
+</body>
+</html>
